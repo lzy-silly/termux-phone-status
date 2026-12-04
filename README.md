@@ -4,9 +4,13 @@
 同一 WiFi 下任何设备的浏览器打开 `http://手机IP:8080`，就能看到电量、内存、存储、CPU、
 温度的实时数据和历史曲线。
 
+*A zero-dependency LAN dashboard for your Android phone's battery, memory, storage,
+CPU and temperature — runs in Termux, viewable from any browser on the same Wi-Fi.*
+
 ![Python](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3DDC84?logo=android&logoColor=white)
 ![Deps](https://img.shields.io/badge/dependencies-none-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
   <img src="docs/screenshot.png" alt="桌面浏览器中的手机状态面板" width="900">
@@ -17,6 +21,44 @@
 </p>
 
 > 截图来自 `python server.py --demo` 的模拟数据，不是真机读数。
+
+<details>
+<summary><b>English</b></summary>
+
+<br>
+
+Turn an Android phone into a status display for your local network. A small Python
+service runs inside Termux and serves a single-page dashboard over HTTP — open
+`http://<phone-ip>:8080` from any device on the same Wi-Fi.
+
+**Features**
+
+- **No dependencies** — Python 3 standard library only, nothing to `pip install`, nothing to compile
+- **Works offline** — one HTML file with inlined CSS/JS, no CDN requests
+- **Cheap on the phone** — sampling runs in a background thread; HTTP requests only read a cached snapshot
+- **Degrades gracefully** — a metric the device won't expose shows `—` instead of breaking the page
+- **History** — battery / memory / temperature / CPU curves over 1h, 6h, 12h, 1d, 3d, 7d (default: 1 day)
+- **Survives restarts** — minute-level history is appended to `data/history.jsonl`
+
+**Quick start**
+
+```bash
+pkg install python termux-api tmux
+git clone https://github.com/lzy-silly/termux-phone-status.git ~/phoneserver
+cd ~/phoneserver && chmod +x start.sh && ./start.sh
+```
+
+Install **Termux** and **Termux:API** from [F-Droid](https://f-droid.org/packages/com.termux/)
+(the Google Play build is discontinued), then run the commands above.
+
+The Chinese sections below cover background operation, autostart on boot, configuration,
+the HTTP API and troubleshooting. To preview the UI on a desktop first:
+
+```bash
+python server.py --demo
+```
+
+</details>
 
 ## 特性
 
@@ -245,10 +287,10 @@ phoneserver/
 ├── config.json        端口、采集间隔、历史天数
 ├── start.sh           启动脚本（顺带拿唤醒锁）
 ├── docs/              README 用的截图
+├── LICENSE            MIT
 └── data/              运行时生成：history.jsonl
 ```
 
-## 版权
+## License
 
-本项目未附加开源协议，默认保留所有权利。可以自由阅读、克隆自用；
-转载、二次分发或商用请先联系作者。
+[MIT](LICENSE) © 2026 lzy-silly
