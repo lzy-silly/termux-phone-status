@@ -1,16 +1,10 @@
 # Termux Phone Status
 
-把你的安卓手机变成一台局域网内的状态显示器：在 Termux 里跑一个零依赖的 Python 服务，
-同一 WiFi 下任何设备的浏览器打开 `http://手机IP:8080`，就能看到电量、内存、存储、CPU、
-温度的实时数据和历史曲线。
+把你的安卓手机变成一台局域网内的状态显示器：在 Termux 里跑一个零依赖的 Python 服务，同一 WiFi 下任何设备的浏览器打开 `http://手机IP:8080`，就能看到电量、内存、存储、CPU、温度的实时数据和历史曲线。
 
-*A zero-dependency LAN dashboard for your Android phone's battery, memory, storage,
-CPU and temperature — runs in Termux, viewable from any browser on the same Wi-Fi.*
+*A zero-dependency LAN dashboard for your Android phone's battery, memory, storage, CPU and temperature — runs in Termux, viewable from any browser on the same Wi-Fi.*
 
-![Python](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3DDC84?logo=android&logoColor=white)
-![Deps](https://img.shields.io/badge/dependencies-none-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![Python](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white) ![Platform](https://img.shields.io/badge/platform-Termux%20%2F%20Android-3DDC84?logo=android&logoColor=white) ![Deps](https://img.shields.io/badge/dependencies-none-brightgreen) ![License](https://img.shields.io/badge/license-MIT-blue)
 
 <p align="center">
   <img src="docs/screenshot.png" alt="桌面浏览器中的手机状态面板" width="900">
@@ -27,9 +21,7 @@ CPU and temperature — runs in Termux, viewable from any browser on the same Wi
 
 <br>
 
-Turn an Android phone into a status display for your local network. A small Python
-service runs inside Termux and serves a single-page dashboard over HTTP — open
-`http://<phone-ip>:8080` from any device on the same Wi-Fi.
+Turn an Android phone into a status display for your local network. A small Python service runs inside Termux and serves a single-page dashboard over HTTP — open `http://<phone-ip>:8080` from any device on the same Wi-Fi.
 
 **Features**
 
@@ -48,15 +40,9 @@ git clone https://github.com/lzy-silly/termux-phone-status.git ~/phoneserver
 cd ~/phoneserver && chmod +x start.sh && ./start.sh
 ```
 
-Install **Termux** and **Termux:API** from [F-Droid](https://f-droid.org/packages/com.termux/)
-(the Google Play build is discontinued), then run the commands above.
+Install **Termux** and **Termux:API** from [F-Droid](https://f-droid.org/packages/com.termux/) (the Google Play build is discontinued), then run the commands above.
 
-The Chinese sections below cover background operation, autostart on boot, configuration,
-the HTTP API and troubleshooting. To preview the UI on a desktop first:
-
-```bash
-python server.py --demo
-```
+The Chinese sections below cover background operation, autostart on boot, configuration, the HTTP API and troubleshooting. To preview the UI on a desktop first, run `python server.py --demo`.
 
 </details>
 
@@ -119,7 +105,7 @@ curl http://192.168.1.23:8080/api/status
 - **运行信息**：在线时长、WiFi 名称、本机 IP、系统版本、服务自身内存占用
 - **历史趋势**：四条曲线 + 六档时间范围，右侧标注该区间的均值与极值
 
-页面每 2 秒刷新实时区，历史曲线每 30 秒刷新；连接中断时顶部出现提示条并自动重试。
+页面每 2 秒刷新一次实时区，历史曲线每 30 秒刷新；连接中断时顶部出现提示条并自动重试。
 
 ## 数据从哪来
 
@@ -133,8 +119,7 @@ curl http://192.168.1.23:8080/api/status
 | WiFi 名称 | `termux-wifi-connectioninfo` | 显示 `—`（需要定位权限） |
 | 机型 / 系统 | `getprop`（含 `/system/bin/getprop`） | 主机名 |
 
-优先走 sysfs 是有意的：`termux-battery-status` 每次调用要起一个子进程、耗时 200~300ms，
-按 2 秒一次采集会是明显的额外耗电；sysfs 直接读文件，几乎不要成本。
+优先走 sysfs 是有意的：`termux-battery-status` 每次调用要起一个子进程、耗时 200~300ms，按 2 秒一次采集会是明显的额外耗电；sysfs 直接读文件，几乎不要成本。
 
 ## 历史曲线怎么存
 
@@ -145,14 +130,11 @@ curl http://192.168.1.23:8080/api/status
 | 原始层 | 2 秒 | 最近 1 小时 | 1 小时档 |
 | 聚合层 | 1 分钟均值 | `history_days` 天（默认 7） | 6 小时及以上各档 |
 
-查询时按档位取：1 小时用原始点，更长的用分钟点，两段按时间拼接后再等宽分箱取均值，
-降到 400 点以内返回。分箱取均值比隔点抽样更能保住曲线形态。
+查询时按档位取：1 小时用原始点，更长的用分钟点，两段按时间拼接后再等宽分箱取均值，降到 400 点以内返回。分箱取均值比隔点抽样更能保住曲线形态。
 
-一万个点如果按 `list[dict]` 存要好几 MB，这里按列存 `array('f')`，
-**7 天全部数据约占 160 KB 内存**——手机是宿主，这点差别很关键。
+一万个点如果按 `list[dict]` 存要好几 MB，这里按列存 `array('f')`，**7 天全部数据约占 160 KB 内存**——手机是宿主，这点差别很关键。
 
-每分钟追加一行到 `data/history.jsonl`，7 天约 1 MB；启动时读回并裁掉过期数据。
-想清空历史，直接删这个文件。
+每分钟追加一行到 `data/history.jsonl`，7 天约 1 MB；启动时读回并裁掉过期数据。想清空历史，直接删这个文件。
 
 ## 常驻后台
 
@@ -190,8 +172,7 @@ chmod +x ~/.termux/boot/phoneserver.sh
 
 ## 固定 IP
 
-手机每次重连 WiFi 都可能换 IP。最稳的做法是在路由器里给手机 MAC 绑定静态租约
-（DHCP 静态分配）。不建议依赖 mDNS，安卓上表现不稳。
+手机每次重连 WiFi 都可能换 IP。最稳的做法是在路由器里给手机 MAC 绑定静态租约（DHCP 静态分配）。不建议依赖 mDNS，安卓上表现不稳。
 
 ## 配置
 
@@ -221,8 +202,7 @@ python server.py --verbose       # 打印每个请求，排查访问问题
 | `GET /api/history?range=1d` | 历史曲线，`range` 取 `1h` `6h` `12h` `1d` `3d` `7d`，非法值回落 `1d` |
 | `GET /api/health` | `{"ok":true}`，排查「网页打不开」时先打这个 |
 
-`/api/status` 里任何数值都可能是 `null`（该机型读不到），页面显示 `—`，
-`errors` 数组会列出降级原因：
+`/api/status` 里任何数值都可能是 `null`（该机型读不到），页面显示 `—`，`errors` 数组会列出降级原因：
 
 ```json
 {
@@ -268,12 +248,9 @@ http://192.168.1.23:8080/?range=6h
 
 ## 已知限制
 
-- **只在局域网用**：没有登录鉴权，任何能连到你所在网段的人都能看到这些数据。
-  不要做端口转发，不要暴露到公网。
-- **后台存活依赖系统**：各家 ROM 的省电策略差异很大，个别机型即使加了唤醒锁也会被杀，
-  只能靠 Termux:Boot 在重启后拉起。
-- **温区数据不保证可读**：Android 10+ 越来越收紧 `/sys/class/thermal`，
-  读不到时会退化成电池温度。
+- **只在局域网用**：没有登录鉴权，任何能连到你所在网段的人都能看到这些数据。不要做端口转发，不要暴露到公网。
+- **后台存活依赖系统**：各家 ROM 的省电策略差异很大，个别机型即使加了唤醒锁也会被杀，只能靠 Termux:Boot 在重启后拉起。
+- **温区数据不保证可读**：Android 10+ 越来越收紧 `/sys/class/thermal`，读不到时会退化成电池温度。
 - **单实例**：没有做多用户、多设备汇总，一个服务对应一台手机。
 - **精度取舍**：1 小时档是 2 秒原始点，看起来会有毛刺；6 小时以上是分钟均值，会平滑掉尖峰。
 
