@@ -1,0 +1,6 @@
+# 统一用 LF：仓库要跑在 Linux（Termux）上，CRLF 会让 start.sh 报 bad interpreter
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary

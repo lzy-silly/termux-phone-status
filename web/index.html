@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e13">
+<title>手机状态</title>
+<style>
+  :root {
+    --bg: #0a0e13;
+    --card: #111922;
+    --line: #1e2a36;
+    --txt: #e8eef6;
+    --dim: #8b9bad;
+    --accent: #2dd4bf;
+    --warn: #f5b544;
+    --bad: #f2685f;
+    --blue: #5aa9f0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 18px 16px 36px;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  .banner {
+    display: none;
+    margin-bottom: 14px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: rgba(242, 104, 95, .12);
+    border: 1px solid rgba(242, 104, 95, .35);
+    color: #ffb3ad;
+    font-size: 13px;
+  }
+  .banner.show { display: block; }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: .2px;
+  }
+  .sub {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, .16);
+  }
+  .dot.off { background: var(--bad); box-shadow: 0 0 0 3px rgba(242, 104, 95, .16); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(292px, 1fr));
+    gap: 13px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 15px 16px 13px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--dim);
+    letter-spacing: .3px;
+  }
+  .pill {
+    font-size: 11.5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .pill.ok { color: var(--accent); border-color: rgba(45, 212, 191, .4); background: rgba(45, 212, 191, .1); }
+  .pill.warn { color: var(--warn); border-color: rgba(245, 181, 68, .4); background: rgba(245, 181, 68, .1); }
+
+  .ringrow { display: flex; align-items: center; gap: 18px; }
+  .ringwrap { position: relative; width: 106px; height: 106px; flex: 0 0 auto; }
+  .ring { width: 100%; height: 100%; display: block; }
+  .ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .ring .bg { stroke: #1d2835; }
+  .ring .fg { stroke: var(--accent); transition: stroke-dashoffset .55s ease, stroke .3s ease; }
+  .ringval {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.5px;
+  }
+  .ringval small { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 1px; }
+  .ringside { flex: 1 1 auto; min-width: 0; }
+  .ringside .kv:first-child { border-top: none; padding-top: 0; }
+
+  .kv {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+  }
+  .kv:first-of-type { border-top: none; }
+  .kv span { color: var(--dim); white-space: nowrap; }
+  .kv b {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bigrow { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .big {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -1px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .big small { font-size: 14px; font-weight: 400; color: var(--dim); letter-spacing: 0; margin-left: 2px; }
+  .bigsub { font-size: 12.5px; color: var(--dim); }
+
+  .bar {
+    height: 7px;
+    border-radius: 99px;
+    background: #1d2835;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width .55s ease, background .3s ease;
+  }
+
+  .chart { display: block; width: 100%; height: 70px; margin: 2px 0 12px; }
+
+  .card.wide { grid-column: 1 / -1; }
+  .ranges { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .ranges button {
+    font: inherit;
+    font-size: 11.5px;
+    line-height: 1.6;
+    padding: 2px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--dim);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .ranges button:hover { border-color: var(--line); color: var(--txt); }
+  .ranges button.on {
+    background: rgba(45, 212, 191, .14);
+    border-color: rgba(45, 212, 191, .5);
+    color: var(--accent);
+  }
+  .hlist { margin-top: 2px; }
+  .hrow { padding: 9px 0 2px; border-top: 1px solid var(--line); }
+  .hrow:first-child { border-top: none; padding-top: 0; }
+  .hhead { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+  .hname { color: var(--dim); }
+  .hstat {
+    margin-left: auto;
+    color: var(--dim);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .chip { width: 8px; height: 8px; border-radius: 2px; display: inline-block; flex: 0 0 auto; }
+  .hcanvas { display: block; width: 100%; height: 62px; margin-top: 3px; }
+  .haxis {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .zones { list-style: none; margin: 0; padding: 0; }
+  .zones li {
+    display: grid;
+    grid-template-columns: 1fr 54px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+  }
+  .zones li:first-child { border-top: none; padding-top: 0; }
+  .zones .zname { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zones .zval { text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  footer {
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--dim);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .err { color: var(--warn); }
+  @media (max-width: 520px) {
+    .card.wide .card-head { flex-wrap: wrap; }
+    .card.wide .ranges {
+      width: 100%;
+      justify-content: flex-start;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .card.wide .ranges button { font-size: 11px; padding: 2px 9px; }
+  }
+  @media (max-width: 420px) {
+    body { padding: 14px 12px 28px; }
+    .grid { grid-template-columns: 1fr; }
+    .ringwrap { width: 92px; height: 92px; }
+    .ringval { font-size: 22px; }
+    .big { font-size: 27px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="offline">连接已断开，正在重试…（请确认手机端服务仍在运行）</div>
+
+  <header>
+    <div>
+      <h1 id="hModel">手机状态</h1>
+      <div class="sub" id="hMeta">连接中…</div>
+    </div>
+    <div class="status"><i class="dot" id="hDot"></i><span id="hTime">—</span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head"><h2>电量</h2><span class="pill" id="batBadge">—</span></div>
+      <div class="ringrow">
+        <div class="ringwrap">
+          <svg class="ring" viewBox="0 0 104 104" aria-hidden="true">
+            <circle class="bg" cx="52" cy="52" r="46"></circle>
+            <circle class="fg" id="batRing" cx="52" cy="52" r="46" transform="rotate(-90 52 52)"></circle>
+          </svg>
+          <div class="ringval" id="batVal">—</div>
+        </div>
+        <div class="ringside">
+          <div class="kv"><span>状态</span><b id="batStatus">—</b></div>
+          <div class="kv"><span>电池温度</span><b id="batTemp">—</b></div>
+          <div class="kv"><span>电流</span><b id="batCur">—</b></div>
+          <div class="kv"><span>电压</span><b id="batVolt">—</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>内存</h2><span class="pill" id="memBadge">—</span></div>
+      <div class="ringrow">
+        <div class="ringwrap">
+          <svg class="ring" viewBox="0 0 104 104" aria-hidden="true">
+            <circle class="bg" cx="52" cy="52" r="46"></circle>
+            <circle class="fg" id="memRing" cx="52" cy="52" r="46" transform="rotate(-90 52 52)"></circle>
+          </svg>
+          <div class="ringval" id="memVal">—</div>
+        </div>
+        <div class="ringside">
+          <div class="kv"><span>已用 / 总量</span><b id="memUsed">—</b></div>
+          <div class="kv"><span>可用</span><b id="memAvail">—</b></div>
+          <div class="kv"><span>交换分区</span><b id="memSwap">—</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>存储</h2><span class="pill" id="stBadge">—</span></div>
+      <div class="bigrow"><div class="big" id="stVal">—</div><div class="bigsub" id="stPath">—</div></div>
+      <div class="bar"><i id="stBar"></i></div>
+      <div class="kv"><span>已用</span><b id="stUsed">—</b></div>
+      <div class="kv"><span>可用</span><b id="stFree">—</b></div>
+      <div class="kv"><span>总量</span><b id="stTotal">—</b></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>CPU 实时</h2><span class="pill" id="cpuBadge">—</span></div>
+      <div class="bigrow"><div class="big" id="cpuVal">—</div><div class="bigsub" id="cpuFreq">—</div></div>
+      <canvas class="chart" id="chart" height="70"></canvas>
+      <div class="kv"><span>负载 1 / 5 / 15 分</span><b id="cpuLoad">—</b></div>
+      <div class="kv"><span>核心</span><b id="cpuCores">—</b></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>温度</h2><span class="pill" id="tBadge">—</span></div>
+      <div class="bigrow"><div class="big" id="tMax">—</div><div class="bigsub">最高温区</div></div>
+      <ul class="zones" id="zones"><li><span class="zname">等待数据…</span><span class="zval">—</span></li></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>运行信息</h2><span class="pill" id="upBadge">—</span></div>
+      <div class="bigrow"><div class="big" id="upVal">—</div></div>
+      <div class="kv"><span>网络</span><b id="netSsid">—</b></div>
+      <div class="kv"><span>本机 IP</span><b id="netIp">—</b></div>
+      <div class="kv"><span>系统</span><b id="sysVer">—</b></div>
+      <div class="kv"><span>服务占用</span><b id="svcRss">—</b></div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <h2>历史趋势</h2>
+        <div class="ranges" id="ranges">
+          <button type="button" data-range="1h">1 小时</button>
+          <button type="button" data-range="6h">6 小时</button>
+          <button type="button" data-range="12h">12 小时</button>
+          <button type="button" data-range="1d" class="on">1 天</button>
+          <button type="button" data-range="3d">3 天</button>
+          <button type="button" data-range="7d">7 天</button>
+        </div>
+      </div>
+      <div class="hlist">
+        <div class="hrow">
+          <div class="hhead"><i class="chip" style="background:#2dd4bf"></i><span class="hname">电量</span><span class="hstat" id="stat-battery">—</span></div>
+          <canvas class="hcanvas" id="hist-battery" height="62"></canvas>
+        </div>
+        <div class="hrow">
+          <div class="hhead"><i class="chip" style="background:#5aa9f0"></i><span class="hname">内存</span><span class="hstat" id="stat-memory">—</span></div>
+          <canvas class="hcanvas" id="hist-memory" height="62"></canvas>
+        </div>
+        <div class="hrow">
+          <div class="hhead"><i class="chip" style="background:#f5b544"></i><span class="hname">温度</span><span class="hstat" id="stat-thermal">—</span></div>
+          <canvas class="hcanvas" id="hist-thermal" height="62"></canvas>
+        </div>
+        <div class="hrow">
+          <div class="hhead"><i class="chip" style="background:#a78bfa"></i><span class="hname">CPU</span><span class="hstat" id="stat-cpu">—</span></div>
+          <canvas class="hcanvas" id="hist-cpu" height="62"></canvas>
+        </div>
+      </div>
+      <div class="haxis"><span id="ax-start">—</span><span id="ax-mid"></span><span id="ax-end">—</span></div>
+    </section>
+  </div>
+
+  <footer>
+    <span id="footTs">—</span>
+    <span id="footInterval">—</span>
+    <span class="err" id="footErr"></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RING = 2 * Math.PI * 46;
+  var el = function (id) { return document.getElementById(id); };
+  var history = [];
+  var timer = null;
+  var interval = 2000;
+  var lastOk = 0;
+
+  function fmtBytes(n, digits) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    var units = ["B", "KB", "MB", "GB", "TB"];
+    var i = 0, v = n;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    var d = digits === undefined ? (v >= 100 ? 0 : 1) : digits;
+    return v.toFixed(d) + " " + units[i];
+  }
+  function fmtPct(n) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return n.toFixed(0) + "%";
+  }
+  function fmtDur(s) {
+    if (s === null || s === undefined) return "—";
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    if (d > 0) return d + " 天 " + h + " 小时";
+    if (h > 0) return h + " 小时 " + m + " 分";
+    return m + " 分钟";
+  }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function clock(ts) {
+    var d = new Date(ts * 1000);
+    var p = function (x) { return (x < 10 ? "0" : "") + x; };
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function tone(p) {
+    if (p === null || p === undefined) return "var(--dim)";
+    if (p >= 90) return "var(--bad)";
+    if (p >= 70) return "var(--warn)";
+    return "var(--accent)";
+  }
+  // 电量正好相反：越低越危险
+  function batTone(p) {
+    if (p === null || p === undefined) return "var(--dim)";
+    if (p <= 10) return "var(--bad)";
+    if (p <= 20) return "var(--warn)";
+    return "var(--accent)";
+  }
+  function badge(node, text, kind) {
+    node.textContent = text;
+    node.className = "pill" + (kind ? " " + kind : "");
+  }
+
+  function setRing(node, percent, color) {
+    var p = typeof percent === "number" && !isNaN(percent) ? Math.max(0, Math.min(100, percent)) : 0;
+    node.style.strokeDasharray = RING.toFixed(2);
+    node.style.strokeDashoffset = (RING * (1 - p / 100)).toFixed(2);
+    node.style.stroke = color || tone(percent);
+  }
+  function setBar(node, percent) {
+    var p = typeof percent === "number" && !isNaN(percent) ? Math.max(0, Math.min(100, percent)) : 0;
+    node.style.width = p + "%";
+    node.style.background = tone(percent);
+  }
+
+  function drawChart(points) {
+    var canvas = el("chart");
+    if (!canvas) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 260;
+    var h = canvas.clientHeight || 70;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    g.strokeStyle = "#1e2a36";
+    g.lineWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      var y = 6 + (h - 12) * i / 2;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.stroke();
+    }
+
+    var vals = [];
+    for (var k = 0; k < points.length; k++) {
+      var v = points[k].cpu;
+      if (typeof v === "number" && !isNaN(v)) vals.push(v);
+    }
+    if (vals.length < 2) return;
+
+    var n = vals.length;
+    var X = function (idx) { return 1 + (w - 2) * idx / (n - 1); };
+    var Y = function (val) { return (h - 6) - (h - 12) * Math.max(0, Math.min(100, val)) / 100; };
+
+    g.beginPath();
+    g.moveTo(X(0), Y(vals[0]));
+    for (var j = 1; j < n; j++) g.lineTo(X(j), Y(vals[j]));
+    g.lineTo(X(n - 1), h);
+    g.lineTo(X(0), h);
+    g.closePath();
+    g.fillStyle = "rgba(45, 212, 191, 0.10)";
+    g.fill();
+
+    g.beginPath();
+    g.moveTo(X(0), Y(vals[0]));
+    for (var m = 1; m < n; m++) g.lineTo(X(m), Y(vals[m]));
+    g.strokeStyle = "#2dd4bf";
+    g.lineWidth = 2;
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    g.stroke();
+
+    g.beginPath();
+    g.arc(X(n - 1), Y(vals[n - 1]), 2.6, 0, Math.PI * 2);
+    g.fillStyle = "#2dd4bf";
+    g.fill();
+  }
+
+  function render(d) {
+    var dev = d.device || {};
+    el("hModel").textContent = dev.model || "手机状态";
+    var meta = [];
+    if (dev.android) meta.push("Android " + dev.android);
+    if (dev.brand && dev.brand !== "unknown") meta.push(dev.brand);
+    var net = d.network || {};
+    if (net.ip) meta.push(net.ip);
+    el("hMeta").textContent = meta.join(" · ") || "已连接";
+
+    var bat = d.battery || {};
+    var pct = bat.percent;
+    setRing(el("batRing"), pct, batTone(pct));
+    el("batVal").innerHTML = (pct === null || pct === undefined ? "—" : Math.round(pct)) + "<small>%</small>";
+    var st = (bat.status || "").toUpperCase();
+    var stText = { CHARGING: "充电中", DISCHARGING: "放电中", FULL: "已充满", NOT_CHARGING: "未充电", UNKNOWN: "未知" }[st] || (st || "—");
+    el("batStatus").textContent = stText;
+    if (st === "CHARGING") badge(el("batBadge"), "充电中", "ok");
+    else if (st === "FULL") badge(el("batBadge"), "已充满", "ok");
+    else if (pct !== null && pct !== undefined && pct <= 20) badge(el("batBadge"), "电量偏低", "warn");
+    else badge(el("batBadge"), "使用中", "");
+    el("batTemp").textContent = bat.temperature_c === null || bat.temperature_c === undefined ? "—" : bat.temperature_c.toFixed(1) + " °C";
+    el("batCur").textContent = bat.current_ma === null || bat.current_ma === undefined ? "—" : Math.round(bat.current_ma) + " mA";
+    el("batVolt").textContent = bat.voltage_v === null || bat.voltage_v === undefined ? "—" : bat.voltage_v.toFixed(2) + " V";
+
+    var mem = d.memory;
+    if (mem) {
+      setRing(el("memRing"), mem.percent);
+      el("memVal").innerHTML = (mem.percent === null || mem.percent === undefined ? "—" : Math.round(mem.percent)) + "<small>%</small>";
+      el("memUsed").textContent = fmtBytes(mem.used) + " / " + fmtBytes(mem.total);
+      el("memAvail").textContent = fmtBytes(mem.available);
+      el("memSwap").textContent = mem.swap_total ? fmtBytes(mem.swap_used) + " / " + fmtBytes(mem.swap_total) : "无";
+      if (mem.percent !== null && mem.percent !== undefined && mem.percent >= 90) badge(el("memBadge"), "偏紧", "warn");
+      else badge(el("memBadge"), "正常", "");
+    } else {
+      setRing(el("memRing"), null);
+      el("memVal").textContent = "—";
+      el("memUsed").textContent = el("memAvail").textContent = el("memSwap").textContent = "—";
+      badge(el("memBadge"), "不可用", "");
+    }
+
+    var storage = d.storage && d.storage.primary ? d.storage.primary : null;
+    if (storage) {
+      el("stVal").innerHTML = (storage.percent === null || storage.percent === undefined ? "—" : Math.round(storage.percent)) + "<small>% 已用</small>";
+      el("stPath").textContent = storage.label || storage.path || "";
+      setBar(el("stBar"), storage.percent);
+      el("stUsed").textContent = fmtBytes(storage.used);
+      el("stFree").textContent = fmtBytes(storage.free);
+      el("stTotal").textContent = fmtBytes(storage.total);
+      if (storage.percent >= 90) badge(el("stBadge"), "空间不足", "warn");
+      else badge(el("stBadge"), "可用", "");
+    } else {
+      el("stVal").textContent = "—";
+      el("stPath").textContent = "";
+      setBar(el("stBar"), null);
+      el("stUsed").textContent = el("stFree").textContent = el("stTotal").textContent = "—";
+      badge(el("stBadge"), "不可用", "");
+    }
+
+    var cpu = d.cpu;
+    if (cpu) {
+      el("cpuVal").innerHTML = (cpu.percent === null || cpu.percent === undefined ? "—" : Math.round(cpu.percent)) + "<small>%</small>";
+      el("cpuFreq").textContent = cpu.freq_mhz ? cpu.freq_mhz + " MHz" : "";
+      if (cpu.load && cpu.load[0] !== null && cpu.load[0] !== undefined) {
+        el("cpuLoad").textContent = cpu.load.map(function (x) {
+          return x === null || x === undefined ? "—" : x.toFixed(2);
+        }).join(" / ");
+      } else {
+        el("cpuLoad").textContent = "—";
+      }
+      el("cpuCores").textContent = cpu.count ? cpu.count + " 核" : "—";
+      var hot = cpu.percent !== null && cpu.percent !== undefined && cpu.percent >= 85;
+      badge(el("cpuBadge"), hot ? "高负载" : "运行中", hot ? "warn" : "");
+    } else {
+      el("cpuVal").textContent = "—";
+      el("cpuFreq").textContent = "";
+      el("cpuLoad").textContent = el("cpuCores").textContent = "—";
+      badge(el("cpuBadge"), "不可用", "");
+    }
+
+    var thermal = d.thermal;
+    if (thermal && thermal.zones && thermal.zones.length) {
+      var maxT = thermal.max;
+      el("tMax").innerHTML = maxT.toFixed(1) + "<small>°C</small>";
+      var kind = maxT >= 60 ? "warn" : (maxT >= 45 ? "" : "ok");
+      badge(el("tBadge"), maxT >= 60 ? "偏热" : "正常", kind);
+      var list = el("zones");
+      var html = "";
+      for (var i = 0; i < Math.min(thermal.zones.length, 4); i++) {
+        var z = thermal.zones[i];
+        html += '<li><span class="zname">' + esc(z.name) + '</span><span class="zval" style="color:' +
+          (z.temp >= 60 ? "var(--warn)" : "var(--txt)") + '">' + z.temp.toFixed(1) + " °C</span></li>";
+      }
+      list.innerHTML = html;
+    } else {
+      el("tMax").innerHTML = "—";
+      badge(el("tBadge"), "不可用", "");
+      el("zones").innerHTML = '<li><span class="zname">无温区数据</span><span class="zval">—</span></li>';
+    }
+
+    el("upVal").textContent = fmtDur(d.uptime_s);
+    el("upBadge").textContent = "在线";
+    el("upBadge").className = "pill ok";
+    el("netSsid").textContent = net.ssid || "—";
+    el("netIp").textContent = net.ip || "—";
+    el("sysVer").textContent = dev.android ? "Android " + dev.android : (dev.hostname || "—");
+    el("svcRss").textContent = d.service && d.service.rss ? fmtBytes(d.service.rss) : "—";
+
+    if (Array.isArray(d.history) && d.history.length) history = d.history.slice(-90);
+    drawChart(history);
+
+    if (typeof d.interval === "number" && d.interval > 0.2) interval = d.interval * 1000;
+    el("footTs").textContent = "数据时间 " + clock(d.ts || Date.now() / 1000);
+    el("footInterval").textContent = "刷新 " + (interval / 1000).toFixed(0) + " 秒";
+    var errs = d.errors || [];
+    el("footErr").textContent = errs.length ? "降级项：" + errs.join("；") : "";
+    document.title = (pct === null || pct === undefined ? "" : Math.round(pct) + "% · ") + "手机状态";
+  }
+
+  function online(ok) {
+    var dot = el("hDot");
+    if (ok) {
+      lastOk = Date.now();
+      dot.classList.remove("off");
+      el("hTime").textContent = "已连接 · " + clock(Date.now() / 1000);
+      el("offline").classList.remove("show");
+    } else {
+      dot.classList.add("off");
+      el("hTime").textContent = "连接中断";
+      el("offline").classList.add("show");
+    }
+  }
+
+  var HIST = [
+    { key: "battery", color: "#2dd4bf", unit: "%", fixed: [0, 100], digits: 0 },
+    { key: "memory", color: "#5aa9f0", unit: "%", fixed: [0, 100], digits: 0 },
+    { key: "thermal", color: "#f5b544", unit: " °C", fixed: null, digits: 1 },
+    { key: "cpu", color: "#a78bfa", unit: "%", fixed: [0, 100], digits: 0 }
+  ];
+  var RANGE_LABEL = { "1h": "1 小时", "6h": "6 小时", "12h": "12 小时", "1d": "1 天", "3d": "3 天", "7d": "7 天" };
+  var histRange = "1d";
+  var histData = null;
+  var histBusy = false;
+
+  // 优先级：URL 参数 > 上次选择 > 默认 1 天
+  try {
+    var urlRange = new URLSearchParams(window.location.search).get("range");
+    if (urlRange && RANGE_LABEL[urlRange]) {
+      histRange = urlRange;
+    } else {
+      var saved = window.localStorage.getItem("phoneStatus.range");
+      if (saved && RANGE_LABEL[saved]) histRange = saved;
+    }
+  } catch (e) { /* 隐私模式下 localStorage 会抛错，忽略 */ }
+
+  function fmtClock(ts, withDate) {
+    var d = new Date(ts * 1000);
+    var p = function (x) { return (x < 10 ? "0" : "") + x; };
+    var time = p(d.getHours()) + ":" + p(d.getMinutes());
+    return withDate ? (d.getMonth() + 1) + "/" + d.getDate() + " " + time : time;
+  }
+
+  function canvasBox(id, cssHeight) {
+    var canvas = el(id);
+    if (!canvas) return null;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 280;
+    var h = cssHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    return { g: g, w: w, h: h };
+  }
+
+  function drawPlaceholder(g, w, h) {
+    g.fillStyle = "rgba(139, 155, 173, .75)";
+    g.font = "12px -apple-system, 'Segoe UI', 'PingFang SC', sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("数据积累中…", w / 2, h / 2);
+  }
+
+  function drawMetric(item) {
+    var box = canvasBox("hist-" + item.key, 62);
+    if (!box) return;
+    var g = box.g, w = box.w, h = box.h, pad = 5;
+    var statNode = el("stat-" + item.key);
+
+    g.strokeStyle = "rgba(255, 255, 255, .055)";
+    g.lineWidth = 1;
+    for (var line = 0; line <= 2; line++) {
+      var gy = pad + (h - pad * 2) * line / 2;
+      g.beginPath();
+      g.moveTo(0, gy);
+      g.lineTo(w, gy);
+      g.stroke();
+    }
+
+    var values = histData ? histData[item.key] : null;
+    if (!values || values.length < 2) {
+      drawPlaceholder(g, w, h);
+      if (statNode) statNode.textContent = "—";
+      return;
+    }
+
+    var low = Infinity, high = -Infinity, sum = 0, count = 0, lastIndex = -1, lastValue = 0;
+    for (var i = 0; i < values.length; i++) {
+      var v = values[i];
+      if (typeof v !== "number") continue;
+      if (v < low) low = v;
+      if (v > high) high = v;
+      sum += v;
+      count++;
+      lastIndex = i;
+      lastValue = v;
+    }
+    if (!count) {
+      drawPlaceholder(g, w, h);
+      if (statNode) statNode.textContent = "—";
+      return;
+    }
+
+    var domain = item.fixed;
+    if (!domain) {
+      var spread = Math.max(high - low, 2);
+      domain = [Math.max(0, low - spread * 0.18), high + spread * 0.18];
+    }
+    var span = domain[1] - domain[0] || 1;
+    var X = function (idx) { return 1 + (w - 2) * idx / (values.length - 1); };
+    var Y = function (val) {
+      var ratio = (val - domain[0]) / span;
+      ratio = Math.max(0, Math.min(1, ratio));
+      return h - pad - (h - pad * 2) * ratio;
+    };
+
+    // 中间断开的地方不连线，避免把缺失数据画成一条假曲线
+    g.beginPath();
+    var started = false;
+    for (var j = 0; j < values.length; j++) {
+      var value = values[j];
+      if (typeof value !== "number") { started = false; continue; }
+      var px = X(j), py = Y(value);
+      if (!started) { g.moveTo(px, py); started = true; }
+      else g.lineTo(px, py);
+    }
+    g.strokeStyle = item.color;
+    g.lineWidth = 1.8;
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    g.stroke();
+
+    g.beginPath();
+    g.arc(X(lastIndex), Y(lastValue), 2.4, 0, Math.PI * 2);
+    g.fillStyle = item.color;
+    g.fill();
+
+    if (statNode) {
+      var avg = sum / count;
+      statNode.textContent = "均 " + avg.toFixed(item.digits) + item.unit +
+        "（" + low.toFixed(item.digits) + " ~ " + high.toFixed(item.digits) + "）";
+    }
+  }
+
+  function drawHistory() {
+    for (var i = 0; i < HIST.length; i++) drawMetric(HIST[i]);
+    if (!histData || !histData.ts || histData.ts.length < 2) return;
+    var first = histData.ts[0];
+    var last = histData.ts[histData.ts.length - 1];
+    var withDate = last - first > 86400 * 1.2;
+    el("ax-start").textContent = fmtClock(first, withDate);
+    el("ax-mid").textContent = fmtClock((first + last) / 2, withDate);
+    el("ax-end").textContent = fmtClock(last, withDate);
+  }
+
+  function loadHistory() {
+    if (histBusy) return;
+    histBusy = true;
+    var wanted = histRange;
+    fetch("/api/history?range=" + wanted, { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (wanted !== histRange) return;
+        histData = data;
+        drawHistory();
+      })
+      .catch(function () { /* 保留上一次的图，不闪 */ })
+      .then(function () { histBusy = false; });
+  }
+
+  function markRange() {
+    var buttons = document.querySelectorAll("#ranges button");
+    for (var i = 0; i < buttons.length; i++) {
+      var active = buttons[i].getAttribute("data-range") === histRange;
+      buttons[i].className = active ? "on" : "";
+    }
+  }
+
+  el("ranges").addEventListener("click", function (event) {
+    var node = event.target;
+    while (node && node !== this && !node.getAttribute("data-range")) node = node.parentNode;
+    if (!node || node === this) return;
+    var value = node.getAttribute("data-range");
+    if (!value || value === histRange) return;
+    histRange = value;
+    try { window.localStorage.setItem("phoneStatus.range", value); } catch (e) {}
+    markRange();
+    loadHistory();
+  });
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawHistory, 200);
+  });
+
+  function poll() {
+    var started = Date.now();
+    var controller = null;
+    var timeoutId = null;
+    var options = { cache: "no-store" };
+    if (typeof AbortController === "function") {
+      controller = new AbortController();
+      options.signal = controller.signal;
+      timeoutId = setTimeout(function () { controller.abort(); }, 4000);
+    }
+    fetch("/api/status", options)
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        render(data);
+        online(true);
+      })
+      .catch(function () {
+        online(false);
+      })
+      .then(function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        var elapsed = Date.now() - started;
+        var wait = Math.max(600, interval - elapsed);
+        if (Date.now() - lastOk > 20000) wait = 3000;
+        timer = setTimeout(poll, wait);
+      });
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) {
+      clearTimeout(timer);
+      poll();
+      loadHistory();
+    }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".ring .fg"), function (node) {
+    node.style.strokeDasharray = RING.toFixed(2);
+    node.style.strokeDashoffset = RING.toFixed(2);
+  });
+
+  markRange();
+  loadHistory();
+  setInterval(loadHistory, 30000);
+  poll();
+})();
+</script>
+</body>
+</html>
